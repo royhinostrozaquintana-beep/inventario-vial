@@ -1,0 +1,45 @@
+INVENTARIO VIAL – IVP CHANCHAMAYO
+Aplicación instalable (PWA) para el inventario vial de caminos vecinales
+según la Parte IV del Manual de Inventarios Viales (RD N° 22-2015-MTC/14).
+
+ARCHIVOS
+  index.html            pantallas de la aplicación
+  motor.js              cálculos (1D, 1E, niveles de intervención) y exportación a Excel
+  plantilla.js          formato Excel oficial (sin datos), usado al exportar
+  jszip.min.js          librería para crear el archivo .xlsx
+  sw.js                 permite usar la app sin internet
+  manifest.webmanifest  nombre e ícono para instalarla en el celular
+  icon-192.png, icon-512.png
+
+PUBLICARLA GRATIS EN GITHUB PAGES (unos 10 minutos)
+  1. Cree una cuenta en https://github.com (si no tiene).
+  2. Botón "New repository". Nombre: inventario-vial. Márquelo como Public. "Create repository".
+  3. En el repositorio, clic en "uploading an existing file". Arrastre TODOS los archivos de esta
+     carpeta (no la carpeta, los archivos sueltos). Clic en "Commit changes".
+  4. Vaya a Settings > Pages. En "Branch" elija "main" y la carpeta "/ (root)". Clic en "Save".
+  5. Espere 1 a 2 minutos. La dirección será:
+        https://SU-USUARIO.github.io/inventario-vial/
+
+INSTALARLA EN EL CELULAR (Android)
+  1. Abra esa dirección en Google Chrome con internet.
+  2. Menú ⋮ > "Instalar aplicación" (o "Agregar a pantalla principal"),
+     o toque el botón ⤓ que aparece arriba a la derecha de la app.
+  3. Ábrala una vez con internet. Desde entonces funciona sin señal en campo.
+
+USO
+  - Cada camino vecinal tiene sus fichas 1A, 1B, 1C y 1D. La 1E y los niveles de intervención
+    se calculan solos con las mismas fórmulas del formato Excel.
+  - "Importar Excel" lee inventarios existentes hechos en el mismo formato.
+  - "Exportar Excel" genera el archivo con las mismas hojas y diseño del formato
+    (FICHA 1A, 1B, 1C, 1.D, 1.E, 1.F, 1.G, NIV. DE INTERV. EN TRAMOS y C.V.), con fórmulas activas.
+  - Los datos se guardan en el celular. Use "Descargar respaldo" con frecuencia.
+
+DIFERENCIAS CON EL EXCEL MODELO (correcciones)
+  - El promedio del camino (NIV. DE INTERV. C.V.) usa todos los tramos; el modelo de 22 km
+    sumaba solo 42 de los 44 tramos.
+  - En la 1E, la longitud de la sección evaluada es la real del tramo (500 m, o menos en el
+    último tramo si el camino no termina en múltiplo de 500 m).
+  - Las progresivas se guardan como números en formato 0+000.00.
+
+ACTUALIZAR
+  Reemplace los archivos en GitHub. Los celulares reciben la versión nueva al abrir la app con internet.

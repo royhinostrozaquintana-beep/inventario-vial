@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1f2429">
+<title>Inventario Vial IVP</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: herramienta de campo para inventario vial, clara y robusta, usable con una mano
+   IDEA: la ficha oficial de inventario convertida en formulario de bolsillo; señalización de carretera
+   PICTURE: la franja de asfalto con cada tramo de 500 m pintado según su calificación
+   COLOUR and TYPE: asfalto #1f2429, amarillo de señal #f2b705, semáforo Bueno/Regular/Malo; Barlow Condensed + Barlow
+   LAYOUT: barra superior de asfalto, pestañas por ficha, una columna de formularios y listas */
+:root{color-scheme:light dark;--bg:light-dark(#f3f3f1,#111417);--card:light-dark(#fff,#1a1e23);--ink:light-dark(#15191e,#e8eaed);--mute:light-dark(#5a626c,#9aa3ad);--line:light-dark(#dcdfe3,#2c323a);--asf:#1f2429;--yel:#f2b705;--b:#1f8a5b;--r:#d9a400;--m:#c8442b;--soft:light-dark(#f7f7f5,#15191d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:26px}h3{font-size:20px}
+header{position:sticky;top:0;z-index:5;background:var(--asf);color:#f3f4f5;padding:10px max(4vw,14px) 0}
+header::after{content:"";display:block;height:4px;margin:0 calc(-1*max(4vw,14px));background:repeating-linear-gradient(90deg,var(--yel) 0 40px,transparent 40px 68px)}
+.bar{display:flex;align-items:center;gap:10px;max-width:960px;margin:auto;min-height:48px}
+.bar h1{font-size:22px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar small{display:block;font:500 13px Barlow,system-ui,sans-serif;color:#c4c9cf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{background:none;border:0;color:#fff;min-width:44px;min-height:44px;font-size:24px;border-radius:8px;cursor:pointer}
+.tabs{display:flex;gap:2px;overflow-x:auto;max-width:960px;margin:6px auto 0;scrollbar-width:none}
+.tabs button{flex:none;background:none;border:0;color:#cfd4da;font:600 15px Barlow,system-ui,sans-serif;padding:10px 14px;min-height:44px;border-radius:8px 8px 0 0;cursor:pointer}
+.tabs button.on{background:var(--bg);color:var(--ink)}
+main{max-width:960px;margin:auto;padding:16px max(4vw,14px) 90px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.mute{color:var(--mute)}small{font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px 14px}
+.full{grid-column:1/-1}
+label{display:flex;flex-direction:column;gap:3px;font-size:14px;font-weight:600}
+input,select,textarea{font:400 16px Barlow,system-ui,sans-serif;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:light-dark(#fff,#0f1215);color:var(--ink);min-height:44px;width:100%}
+textarea{min-height:70px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--yel);outline-offset:1px}
+button{font:600 15px Barlow,sans-serif;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--asf);color:#fff;border-color:var(--asf)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) button.pri{background:var(--yel);color:#1f2429;border-color:var(--yel)}}
+:root[data-theme=dark] button.pri{background:var(--yel);color:#1f2429;border-color:var(--yel)}
+button.warn{color:var(--m)}button.sm{min-height:36px;padding:4px 12px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sp{flex:1}
+.fsec{font:700 15px Barlow,system-ui,sans-serif;color:var(--mute);margin:18px 0 8px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.fsec:first-child{margin-top:0}
+.chip{display:inline-block;padding:2px 10px;border-radius:20px;font-size:13px;font-weight:700;color:#fff;white-space:nowrap}
+.chip.BUENO{background:var(--b)}.chip.REGULAR{background:var(--r);color:#241b00}.chip.MALO{background:var(--m)}.chip.x{background:var(--line);color:var(--ink)}
+.camino{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;cursor:pointer;text-align:left;width:100%;padding:14px 16px}
+.camino b{font:700 20px "Barlow Condensed",sans-serif}
+.camino>span:not(.chip){color:var(--mute);font-size:14px;grid-column:1/-1}
+.strip{display:flex;height:16px;border-radius:4px;overflow:hidden;background:var(--asf);grid-column:1/-1;gap:1px;padding:3px}
+.strip i{flex:1;border-radius:1px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--mute);font-weight:600;padding:6px;border-bottom:2px solid var(--line);white-space:nowrap}
+td{padding:7px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.n,th.n{text-align:right}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
+.sec{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--card);overflow:hidden}
+.sech{display:flex;gap:10px;align-items:center;width:100%;border:0;border-radius:0;background:none;padding:10px 12px;text-align:left}
+.sech b{font:700 17px "Barlow Condensed",sans-serif;white-space:nowrap}
+.secb{padding:0 12px 12px}
+.auto{background:var(--soft);border-radius:8px;padding:10px;font-size:14px;color:var(--mute)}
+.big{background:var(--asf);color:#fff;border-radius:12px;padding:18px;display:grid;grid-template-columns:auto 1fr;gap:6px 18px;align-items:center}
+.big b{font:700 clamp(44px,9vw,64px)/1 "Barlow Condensed",sans-serif}
+.big small{color:#c4c9cf}
+.lvl{display:grid;grid-template-columns:4.5em 1fr 4.2em;gap:6px 10px;align-items:center;font-size:14px}
+.lvl .t{height:18px;background:var(--soft);border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.lvl .t i{display:block;height:100%}
+.scale{display:grid;grid-template-columns:4.5em 1fr 4.2em;gap:10px;font-size:12px;color:var(--mute);margin-top:4px}
+.scale div{display:flex;justify-content:space-between}
+.warnbox{background:light-dark(#fff4cc,#3a3000);color:light-dark(#4a3800,#ffe38a);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+dialog{border:0;padding:0;border-radius:16px 16px 0 0;width:min(100%,640px);max-height:92vh;margin:auto auto 0;background:var(--card);color:var(--ink)}
+@media(min-width:700px){dialog{border-radius:16px;margin:auto}}
+dialog::backdrop{background:#0008}
+.dh{position:sticky;top:0;background:var(--card);padding:14px 16px 8px;border-bottom:1px solid var(--line);z-index:1}
+.db{padding:14px 16px}
+.df{position:sticky;bottom:0;background:var(--card);padding:10px 16px 14px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px}
+.err{color:var(--m);font-weight:600;font-size:14px;min-height:1em}
+.fab{position:fixed;right:max(4vw,16px);bottom:18px;z-index:4;box-shadow:0 4px 14px #0004;border-radius:28px;padding:12px 20px}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--asf);color:#fff;padding:12px 18px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;z-index:20}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+.empty{text-align:center;padding:30px 10px;color:var(--mute)}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.kv div{background:var(--soft);border-radius:8px;padding:10px}.kv b{display:block;font:700 22px "Barlow Condensed",sans-serif}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar"><button class="ib" id="back" aria-label="Volver" hidden>‹</button><div style="flex:1;min-width:0"><h1 id="ttl">Inventario Vial</h1><small id="sub">IVP Chanchamayo · Parte IV, Manual de Inventarios Viales</small></div><button class="ib" id="inst" hidden aria-label="Instalar app">⤓</button></div>
+  <nav class="tabs" id="tabs" hidden></nav>
+</header>
+<main id="main"></main>
+<dialog id="dlg"><form id="dform" method="dialog"><div class="dh"><h3 id="dt"></h3></div><div class="db" id="db"></div><div class="df" id="df"></div></form></dialog>
+<input type="file" id="fx" accept=".xlsx" hidden><input type="file" id="fj" accept=".json,application/json" hidden>
+<div id="toast" role="status"></div>
+<script src="jszip.min.js"></script>
+<script src="motor.js"></script>
+<script>
+{
+const M = window.IVPMotor;
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isNum = v => v !== '' && v !== null && v !== undefined && isFinite(parseFloat(v));
+const fx = (v, d = 2) => isNum(v) ? (+v).toLocaleString('es-PE', {maximumFractionDigits: d}) : '';
+const today = () => new Date().toISOString().slice(0, 10);
+const uid = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+let tt; const toast = m => { const e = $('#toast'); e.textContent = m; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), 2800); };
+
+/* ---------- catálogos ---------- */
+const DIST = [['Chanchamayo', '1'], ['Perené', '2'], ['Pichanaqui', '3'], ['San Luis de Shuaro', '4'], ['San Ramón', '5'], ['Vitoc', '6']];
+const SUP = ['Afirmado', 'Asfaltado', 'Sin Afirmar', 'Trocha'];
+const EST = ['BUENO', 'REGULAR', 'MALO'];
+const ELEM = ['INICIO TRAMO', 'HITO KILOMETRICO', 'SEÑAL PREVENTIVA', 'SEÑAL REGULADORA', 'SEÑAL INFORMATIVA', 'ALCANTARILLA TMC 24"', 'BADEN', 'PUENTE', 'CUNETA', 'CENTRO POBLADO', 'AHUELLAMIENTO', 'FIN TRAMO', '-----------------------------'];
+const CLASE = [[1, 'Puente definitivo'], [2, 'Puente provisional'], [3, 'Estructura artesanal']];
+const TIPO = {1: [[1, 'Losa'], [2, 'Losa + viga'], [3, 'Pórtico'], [4, 'Reticulado'], [5, 'Arco'], [7, 'Atirantado'], [8, 'Colgante']], 2: [[1, 'Modular Bailey'], [2, 'Modular Mabey'], [3, 'Modular Acrow'], [4, 'Modular SIMA'], [5, 'Yawata']], 3: [[1, 'Vigas troncos de árboles'], [2, 'Mampostería'], [3, 'Concreto simple'], [4, 'Concreto reforzado']]};
+const TABLERO = [[1, 'Concreto'], [2, 'Acero'], [3, 'Madera']];
+const COND = [[1, 'Buena (cauce sin problemas)'], [2, 'Regular (parcialmente obstruido)'], [3, 'Mala (totalmente obstruido)']];
+const lbl = (arr, v) => (arr.find(x => String(x[0]) === String(v)) || [, ''])[1];
+
+/* ---------- datos ---------- */
+const KEY = 'ivp-inventario-vial-v1';
+let DB = {caminos: []};
+try { const x = JSON.parse(localStorage.getItem(KEY) || 'null'); if (x && Array.isArray(x.caminos)) DB = x; } catch (e) {}
+let svT; function save() { clearTimeout(svT); svT = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch (e) { toast('No se pudo guardar en este dispositivo'); } }, 250); }
+const S = {cur: null, tab: 'a', open: new Set()};
+const cam = () => DB.caminos.find(c => c.id === S.cur);
+function touch() { const c = cam(); if (c) c.upd = Date.now(); save(); }
+function nuevoCamino() {
+  return {id: uid(), upd: Date.now(), a: {municipalidad: '', responsable: '', cargo: '', fecha: today(), distrito: '', ubigeoDist: '', provincia: 'Chanchamayo', ubigeoProv: '3', departamento: 'Junín', ubigeoDep: '12', jerarquia: 'Red Vial Vecinal', codigo: '', codigoProv: '', trayectoria: '', iniDesc: '', iniProg: 0, iniCota: '', iniZona: 18, iniN: '', iniE: '', finDesc: '', finProg: '', finCota: '', finZona: 18, finN: '', finE: ''}, b: [], c: [], d: []};
+}
+
+/* ---------- navegación ---------- */
+const TABS = [['a', '1A Ficha'], ['b', '1B Itinerario'], ['c', '1C Puentes'], ['d', '1D Daños'], ['e', '1E Calificación'], ['n', 'Nivel de intervención'], ['x', 'Exportar']];
+function go(id, tab) { S.cur = id; S.tab = tab || 'a'; render(); window.scrollTo(0, 0); }
+$('#back').onclick = () => go(null);
+$('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) { S.tab = b.dataset.t; render(); window.scrollTo(0, 0); } };
+
+function render() {
+  const c = cam();
+  $('#back').hidden = !c; $('#tabs').hidden = !c;
+  if (!c) { S.cur = null; $('#ttl').textContent = 'Inventario Vial'; $('#sub').textContent = 'IVP Chanchamayo · Parte IV, Manual de Inventarios Viales'; return home(); }
+  $('#ttl').textContent = c.a.codigo || c.a.codigoProv || 'Camino sin código';
+  $('#sub').textContent = c.a.trayectoria || 'Complete la ficha 1A';
+  $('#tabs').innerHTML = TABS.map(([k, t]) => `<button type="button" data-t="${k}" class="${S.tab === k ? 'on' : ''}">${t}</button>`).join('');
+  const on = $('#tabs .on'); if (on) on.scrollIntoView({block: 'nearest', inline: 'center'});
+  ({a: f1a, b: f1b, c: f1c, d: f1d, e: f1e, n: fniv, x: fexp})[S.tab](c);
+}
+
+/* ---------- inicio ---------- */
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('#inst').hidden = false; });
+$('#inst').onclick = async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; $('#inst').hidden = true; };
+
+function home() {
+  const L = DB.caminos.slice().sort((a, b) => (b.upd || 0) - (a.upd || 0));
+  $('#main').innerHTML = `
+  <div class="row" style="margin-bottom:14px"><h2 class="sp">Caminos vecinales</h2><button type="button" id="imx">Importar Excel</button></div>
+  ${L.length ? L.map(c => { const r = M.calcular(c); const ok = r.L > 0;
+    return `<button type="button" class="card camino" data-id="${esc(c.id)}"><b>${esc(c.a.codigo || c.a.codigoProv || 'Sin código')}</b>${ok ? `<span class="chip ${esc(r.estado)}">${esc(r.estado)}</span>` : '<span class="chip x">Sin longitud</span>'}
+      <span>${esc(c.a.trayectoria || 'Trayectoria sin registrar')}</span>
+      <span>${esc(c.a.distrito || '—')} · ${ok ? fx(r.L / 1000, 3) + ' km · ' + r.secs.length + ' tramos de 500 m' : 'falta progresiva final'} · ${c.b.length} puntos 1B · ${c.d.filter(x => x.tipo).length} daños</span>
+      ${ok ? `<div class="strip">${r.secs.map(s => `<i class="chip ${esc(s.estado)}" style="padding:0" title="${esc(M.fmtProg(s.sec.a, 0))}"></i>`).join('')}</div>` : ''}</button>`; }).join('')
+  : `<div class="card empty"><h3 style="margin-bottom:6px">Aún no hay caminos</h3>Cree uno nuevo o importe un inventario existente en el formato Excel de la Parte IV.</div>`}
+  <div class="card"><h3>Respaldo</h3><p class="mute" style="margin:6px 0 10px">Los datos se guardan en este celular. Haga respaldos para pasarlos a otro equipo o no perderlos.</p>
+  <div class="row"><button type="button" id="bkx">Descargar respaldo</button><button type="button" id="bki">Restaurar respaldo</button></div></div>
+  <p class="mute" style="font-size:13px">Formatos 1A–1G y niveles de intervención según la Parte IV del Manual de Inventarios Viales (RD N° 22-2015-MTC/14). Aplicación de prácticas preprofesionales · Ing. Civil UNISCJSA.</p>
+  <button type="button" class="pri fab" id="nuevo">＋ Nuevo camino</button>`;
+  $('#nuevo').onclick = () => { const c = nuevoCamino(); DB.caminos.push(c); save(); go(c.id, 'a'); };
+  $('#main').querySelectorAll('.camino').forEach(b => b.onclick = () => go(b.dataset.id, 'a'));
+  $('#imx').onclick = () => $('#fx').click();
+  $('#bkx').onclick = () => guardarArchivo('respaldo-inventario-vial-' + today() + '.json', new Blob([JSON.stringify(DB)], {type: 'application/json'}));
+  $('#bki').onclick = () => $('#fj').click();
+}
+$('#fx').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const c = await M.importar(await f.arrayBuffer(), JSZip); c.id = uid(); c.upd = Date.now(); DB.caminos.push(c); save(); toast(`Importado: ${c.b.length} puntos, ${c.c.length} puentes, ${c.d.length} subtramos`); go(c.id, 'a'); }
+  catch (err) { toast('No se pudo leer el Excel: ' + (err.message || err)); } };
+$('#fj').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const x = JSON.parse(await f.text()); if (!Array.isArray(x.caminos)) throw 0; let n = 0;
+    x.caminos.forEach(c => { if (!c || !c.id || !c.a) return; const i = DB.caminos.findIndex(y => y.id === c.id); i >= 0 ? DB.caminos[i] = c : DB.caminos.push(c); n++; });
+    save(); render(); toast(n + ' caminos restaurados'); } catch (err) { toast('El archivo no es un respaldo válido'); } };
+
+/* ---------- campos ---------- */
+function field(k, label, type, val, o = {}) {
+  const cls = o.full ? ' class="full"' : '';
+  const id = 'f_' + k;
+  if (type === 'select') return `<label${cls}>${label}<select id="${id}" data-k="${k}" data-ty="${o.num ? 'num' : 'text'}">${o.blank !== false ? '<option value="">—</option>' : ''}${o.opts.map(x => { const [v, t] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(v)}"${String(v) === String(val ?? '') ? ' selected' : ''}>${esc(Array.isArray(x) && !o.plain ? v + ' · ' + t : t)}</option>`; }).join('')}</select></label>`;
+  if (type === 'textarea') return `<label${cls}>${label}<textarea id="${id}" data-k="${k}" data-ty="text">${esc(val)}</textarea></label>`;
+  const ty = type === 'prog' ? 'text' : type === 'num' ? 'text' : type;
+  const v = type === 'prog' ? (isNum(val) ? M.fmtProg(val) : '') : (val ?? '');
+  const im = type === 'num' || type === 'prog' ? ' inputmode="decimal"' : '';
+  const ph = type === 'prog' ? ' placeholder="0+000.00"' : (o.ph ? ` placeholder="${esc(o.ph)}"` : '');
+  return `<label${cls}>${label}<input id="${id}" type="${ty}" data-k="${k}" data-ty="${type}" value="${esc(v)}"${im}${ph}${o.list ? ` list="${o.list}"` : ''} autocomplete="off"></label>`;
+}
+function readField(el) {
+  const t = el.dataset.ty, v = el.value.trim();
+  if (t === 'num') return v === '' ? '' : (isFinite(parseFloat(v.replace(',', '.'))) ? parseFloat(v.replace(',', '.')) : '');
+  if (t === 'prog') { const p = M.parseProg(v); return p === null ? '' : p; }
+  return v;
+}
+const datalists = () => `<datalist id="dl-dist">${DIST.map(d => `<option value="${esc(d[0])}">`).join('')}</datalist><datalist id="dl-elem">${ELEM.map(d => `<option value="${esc(d)}">`).join('')}</datalist>`;
+
+/* ---------- 1A ---------- */
+const F1A = [
+  ['1. Municipalidad', [['municipalidad', 'Municipalidad', 'text', {full: 1, ph: 'Municipalidad distrital de …'}]]],
+  ['2. Datos del responsable', [['responsable', 'Responsable', 'text', {full: 1}], ['cargo', 'Cargo', 'text'], ['fecha', 'Fecha del inventario', 'date']]],
+  ['3. Ubicación político-administrativa', [['distrito', 'Distrito(s)', 'text', {list: 'dl-dist'}], ['ubigeoDist', 'Cód. ubigeo distrito', 'text'], ['provincia', 'Provincia(s)', 'text'], ['ubigeoProv', 'Cód. ubigeo provincia', 'text'], ['departamento', 'Departamento', 'text'], ['ubigeoDep', 'Cód. ubigeo departamento', 'text']]],
+  ['4. Datos del SINAC · Clasificador de Rutas DS 012-2013-MTC', [['jerarquia', 'Jerarquía vial', 'select', {opts: ['Red Vial Vecinal', 'Red Vial Departamental', 'Red Vial Nacional']}], ['codigo', 'Código de ruta', 'text', {ph: 'JU-0000'}], ['codigoProv', 'Código de ruta provisional (rutas sin clasificar)', 'text'], ['trayectoria', 'Trayectoria', 'textarea', {full: 1}]]],
+  ['5. Ubicación geográfica · Inicio', [['iniDesc', 'Descripción', 'text', {full: 1}], ['iniProg', 'Progresiva', 'prog'], ['iniCota', 'Cota (msnm)', 'num'], ['iniZona', 'Zona UTM (17, 18, 19)', 'num'], ['iniN', 'Norte (UTM WGS84)', 'num'], ['iniE', 'Este (UTM WGS84)', 'num']]],
+  ['5. Ubicación geográfica · Fin', [['finDesc', 'Descripción', 'text', {full: 1}], ['finProg', 'Progresiva', 'prog'], ['finCota', 'Cota (msnm)', 'num'], ['finZona', 'Zona UTM (17, 18, 19)', 'num'], ['finN', 'Norte (UTM WGS84)', 'num'], ['finE', 'Este (UTM WGS84)', 'num']]]
+];
+function f1a(c) {
+  const L = M.longitud(c).L;
+  $('#main').innerHTML = datalists() + `<div id="fa"><div class="card"><div class="row" style="margin-bottom:12px"><h2 class="sp">1-A Ficha técnica del camino vecinal</h2><span class="chip x" id="lon">${L ? fx(L / 1000, 3) + ' km' : 'sin longitud'}</span></div>
+  ${F1A.map(([t, fs]) => `<div class="fsec">${t}</div><div class="grid">${fs.map(([k, l, ty, o]) => field(k, l, ty, c.a[k], o)).join('')}</div>`).join('')}</div>
+  <div class="card"><div class="row"><span class="sp mute">Eliminar este camino y todas sus fichas de este celular.</span><button type="button" class="warn" id="del">Eliminar camino</button></div></div></div>`;
+  const m = $('#fa');
+  m.addEventListener('input', e => { const el = e.target.closest('[data-k]'); if (!el) return; if (el.dataset.ty !== 'prog') { c.a[el.dataset.k] = readField(el); touch(); }
+    if (el.dataset.k === 'distrito') { const d = DIST.find(x => x[0].toLowerCase() === el.value.trim().toLowerCase()); if (d) { c.a.ubigeoDist = d[1]; $('#f_ubigeoDist').value = d[1]; } }
+    if (el.dataset.k === 'codigo') $('#ttl').textContent = el.value || 'Camino sin código';
+    if (el.dataset.k === 'trayectoria') $('#sub').textContent = el.value; });
+  m.addEventListener('change', e => { const el = e.target.closest('[data-ty="prog"]'); if (!el) return; c.a[el.dataset.k] = readField(el); el.value = isNum(c.a[el.dataset.k]) ? M.fmtProg(c.a[el.dataset.k]) : ''; touch();
+    const L2 = M.longitud(c).L; $('#lon').textContent = L2 ? fx(L2 / 1000, 3) + ' km' : 'sin longitud'; });
+  const del = $('#del'); del.onclick = () => { if (!del.dataset.arm) { del.dataset.arm = 1; del.textContent = 'Toque otra vez para confirmar'; setTimeout(() => { if (del.isConnected) { delete del.dataset.arm; del.textContent = 'Eliminar camino'; } }, 3500); return; }
+    DB.caminos = DB.caminos.filter(x => x.id !== c.id); save(); toast('Camino eliminado'); go(null); };
+}
+
+/* ---------- editor genérico en hoja inferior ---------- */
+let dlgOnSave = null;
+function editor({titulo, campos, datos, onSave, onDel, validar, extraNuevo, alCambiar}) {
+  const d = Object.assign({}, datos);
+  const draw = () => { $('#db').innerHTML = datalists() + `<div class="grid">${campos(d).map(f => field(...f)).join('')}</div><p class="err" id="derr"></p>`; };
+  $('#dt').textContent = titulo; draw();
+  $('#df').innerHTML = `<button type="submit" class="pri" value="ok">Guardar</button>${extraNuevo ? '<button type="submit" value="new">Guardar y agregar otro</button>' : ''}<span class="sp"></span>${onDel ? '<button type="button" class="warn" id="ddel">Eliminar</button>' : ''}<button type="button" id="dx">Cancelar</button>`;
+  const dlg = $('#dlg');
+  $('#db').oninput = $('#db').onchange = e => { const el = e.target.closest('[data-k]'); if (!el) return; d[el.dataset.k] = readField(el);
+    if (e.type === 'change' && el.dataset.ty === 'prog') el.value = isNum(d[el.dataset.k]) ? M.fmtProg(d[el.dataset.k]) : '';
+    if (alCambiar && alCambiar(el.dataset.k, d)) { const foc = el.dataset.k; draw(); const f = $('#f_' + foc); if (f) f.focus(); } };
+  $('#dx').onclick = () => dlg.close();
+  if (onDel) { const b = $('#ddel'); b.onclick = () => { if (!b.dataset.arm) { b.dataset.arm = 1; b.textContent = '¿Seguro?'; return; } onDel(); dlg.close(); }; }
+  dlgOnSave = (how) => { $('#db').querySelectorAll('[data-k]').forEach(el => d[el.dataset.k] = readField(el)); const er = validar ? validar(d) : ''; if (er) { $('#derr').textContent = er; return false; } onSave(d, how === 'new'); return true; };
+  dlg.showModal();
+  const first = $('#db input,#db select'); if (first && matchMedia('(min-width:700px)').matches) first.focus();
+}
+$('#dform').addEventListener('submit', e => { e.preventDefault(); const how = e.submitter ? e.submitter.value : 'ok'; if (dlgOnSave && dlgOnSave(how) && how !== 'new') $('#dlg').close(); });
+
+/* ---------- 1B itinerario ---------- */
+const C1B = d => [['del', 'Del km (progresiva)', 'prog', d.del], ['al', 'Al km (progresiva)', 'prog', d.al], ['sup', 'Tipo de superficie', 'select', d.sup, {opts: SUP}], ['est', 'Estado de transitabilidad', 'select', d.est, {opts: EST}], ['ancho', 'Ancho de plataforma (m)', 'num', d.ancho], ['n', 'Norte (WGS84)', 'num', d.n], ['e', 'Este (WGS84)', 'num', d.e], ['zona', 'Zona (17, 18, 19)', 'num', d.zona], ['alt', 'Altitud (msnm)', 'num', d.alt], ['elem', 'Obras de arte, drenaje, señalización, C. poblado', 'text', d.elem, {full: 1, list: 'dl-elem'}], ['foto', 'Foto N°', 'num', d.foto]];
+function f1b(c) {
+  const ord = c.b.map((x, i) => [x, i]);
+  $('#main').innerHTML = `<div class="card"><div class="row" style="margin-bottom:10px"><h2 class="sp">1-B Itinerario del camino</h2><span class="mute">${c.b.length} filas</span></div>
+  ${c.b.length ? `<div class="scroll"><table><tr><th>Del km</th><th>Al km</th><th>Superficie</th><th>Estado</th><th class="n">Ancho</th><th class="n">Norte</th><th class="n">Este</th><th class="n">Zona</th><th class="n">Altitud</th><th>Elemento</th><th class="n">Foto</th></tr>
+  ${ord.map(([x, i]) => `<tr class="click" data-i="${i}"><td>${esc(M.fmtProg(x.del))}</td><td>${esc(M.fmtProg(x.al))}</td><td>${esc(x.sup)}</td><td>${esc(x.est)}</td><td class="n">${fx(x.ancho)}</td><td class="n">${fx(x.n, 3)}</td><td class="n">${fx(x.e, 3)}</td><td class="n">${fx(x.zona)}</td><td class="n">${fx(x.alt, 3)}</td><td>${esc(x.elem)}</td><td class="n">${fx(x.foto)}</td></tr>`).join('')}</table></div>`
+  : `<div class="empty">Registre cada punto del recorrido: progresivas, superficie, estado, ancho, coordenadas y el elemento encontrado.</div>`}</div>
+  <button type="button" class="pri fab" id="add">＋ Agregar fila</button>`;
+  const abrir = (i) => {
+    const prev = c.b[c.b.length - 1] || {};
+    const base = i === undefined ? {del: isNum(prev.al) ? prev.al : (c.b.length ? '' : c.a.iniProg), al: '', sup: prev.sup || 'Afirmado', est: prev.est || 'BUENO', ancho: prev.ancho ?? '', zona: prev.zona || c.a.iniZona || 18, foto: isNum(prev.foto) ? +prev.foto + 1 : 1, elem: ''} : c.b[i];
+    editor({titulo: i === undefined ? 'Nueva fila del itinerario' : 'Editar fila del itinerario', campos: C1B, datos: base, extraNuevo: i === undefined,
+      validar: d => (isNum(d.del) && isNum(d.al) && d.al < d.del) ? 'La progresiva final no puede ser menor que la inicial' : '',
+      onSave: (d, otro) => { if (i === undefined) c.b.push(d); else c.b[i] = d; touch(); f1b(c); if (otro) setTimeout(() => abrir(), 0); },
+      onDel: i === undefined ? null : () => { c.b.splice(i, 1); touch(); f1b(c); }});
+  };
+  $('#add').onclick = () => abrir();
+  $('#main').querySelectorAll('tr.click').forEach(tr => tr.onclick = () => abrir(+tr.dataset.i));
+}
+
+/* ---------- 1C puentes ---------- */
+const C1C = d => [['num', 'Ruta N°', 'num', d.num], ['del', 'Tramo del km', 'prog', d.del], ['al', 'Tramo al km', 'prog', d.al], ['n', 'Norte (WGS84)', 'num', d.n], ['e', 'Este (WGS84)', 'num', d.e], ['zona', 'Zona (17, 18, 19)', 'num', d.zona], ['alt', 'Altitud (msnm)', 'num', d.alt],
+  ['clase', 'Clase', 'select', d.clase, {opts: CLASE, num: 1}], ['tipo', 'Tipo', 'select', d.tipo, {opts: TIPO[d.clase] || [], num: 1}], ['vias', 'N° de vías', 'num', d.vias], ['tablero', 'Tablero de rodadura', 'select', d.tablero, {opts: TABLERO, num: 1}], ['ancho', 'Ancho de calzada (m)', 'num', d.ancho], ['cond', 'Condición funcional', 'select', d.cond, {opts: COND, num: 1}], ['fecha', 'Fecha', 'date', d.fecha]];
+function f1c(c) {
+  $('#main').innerHTML = `<div class="card"><div class="row" style="margin-bottom:10px"><h2 class="sp">1-C Ficha técnica de puentes</h2><span class="mute">${c.c.length} puentes</span></div>
+  ${c.c.length ? `<div class="scroll"><table><tr><th>N°</th><th>Del km</th><th>Al km</th><th class="n">Long. (m)</th><th>Clase</th><th>Tipo</th><th>Tablero</th><th class="n">Ancho</th><th>Condición</th></tr>
+  ${c.c.map((x, i) => `<tr class="click" data-i="${i}"><td>${fx(x.num) || i + 1}</td><td>${esc(M.fmtProg(x.del))}</td><td>${esc(M.fmtProg(x.al))}</td><td class="n">${isNum(x.del) && isNum(x.al) ? fx(x.al - x.del) : ''}</td><td>${esc(lbl(CLASE, x.clase))}</td><td>${esc(lbl(TIPO[x.clase] || [], x.tipo))}</td><td>${esc(lbl(TABLERO, x.tablero))}</td><td class="n">${fx(x.ancho)}</td><td>${esc(lbl(COND, x.cond).split(' (')[0])}</td></tr>`).join('')}</table></div>`
+  : `<div class="empty">Sin puentes registrados. La longitud se calcula como progresiva final menos inicial.</div>`}</div>
+  <button type="button" class="pri fab" id="add">＋ Agregar puente</button>`;
+  const abrir = i => {
+    const base = i === undefined ? {num: c.c.length + 1, zona: c.a.iniZona || 18, fecha: c.a.fecha || today(), vias: 1} : c.c[i];
+    editor({titulo: i === undefined ? 'Nuevo puente' : 'Editar puente', campos: C1C, datos: base,
+      alCambiar: (k, d) => { if (k === 'clase') { d.tipo = ''; return true; } return false; },
+      validar: d => !isNum(d.del) || !isNum(d.al) ? 'Ingrese las progresivas del puente' : d.al < d.del ? 'La progresiva final no puede ser menor que la inicial' : '',
+      onSave: d => { if (i === undefined) c.c.push(d); else c.c[i] = d; touch(); f1c(c); }, onDel: i === undefined ? null : () => { c.c.splice(i, 1); touch(); f1c(c); }});
+  };
+  $('#add').onclick = () => abrir();
+  $('#main').querySelectorAll('tr.click').forEach(tr => tr.onclick = () => abrir(+tr.dataset.i));
+}
+
+/* ---------- 1D daños ---------- */
+const dano = k => M.DANOS.find(x => x.k === k);
+const C1D = d => { const D = dano(d.tipo); const f = [['del', 'Del km', 'prog', d.del], ['al', 'Al km', 'prog', d.al], ['ancho', 'Ancho de vía (m)', 'num', d.ancho], ['tipo', 'Tipo de daño', 'select', d.tipo, {opts: [['', 'Sin daño (solo ancho)']].concat(M.DANOS.map(x => [x.k, x.c + '. ' + x.n])), blank: false, plain: 1}]];
+  if (D) { f.push(['grav', 'Nivel de gravedad', 'select', d.grav, {opts: D.g.map((t, i) => [i + 1, t]), num: 1, full: 1}]);
+    if (D.t === 'num') f.push(['baches', 'Número de baches', 'num', d.baches]); else f.push(['anchoDet', 'Ancho del deterioro (m)', 'num', d.anchoDet]); }
+  f.push(['fecha', 'Fecha', 'date', d.fecha]); return f; };
+function f1d(c) {
+  const r = M.calcular(c);
+  if (!r.L) { $('#main').innerHTML = `<div class="warnbox">Registre la progresiva final del camino en la ficha 1A para dividirlo en tramos de 500 m.</div>`; return; }
+  $('#main').innerHTML = `<div class="row" style="margin-bottom:10px"><h2 class="sp">1-D Daños en el camino vecinal</h2><span class="mute">${r.secs.length} tramos de 500 m</span></div>
+  <p class="mute" style="margin:0 0 12px">Registre los subtramos de cada tramo con su ancho de vía y el daño observado. El área deteriorada es ancho del deterioro × longitud del subtramo.</p>
+  ${r.secs.map((s, k) => { const op = S.open.has(k);
+    return `<div class="sec"><button type="button" class="sech" data-k="${k}"><b>Tramo ${k + 1}</b><span class="mute">${esc(M.fmtProg(s.sec.a, 0))} – ${esc(M.fmtProg(s.sec.b, 0))}</span><span class="sp"></span><span class="mute">${s.auto ? 'sin registros' : s.rows.filter(x => x.tipo).length + ' daños'}</span><span class="chip ${esc(s.estado)}">${s.error ? 'falta ancho' : fx(s.cal, 1)}</span></button>
+    ${op ? `<div class="secb">${s.auto ? `<div class="auto">Sin subtramos registrados. Se exporta una fila sin daño ${isNum(s.rows[0].ancho) ? 'con ancho ' + fx(s.rows[0].ancho) + ' m (promedio de la 1B).' : '<b>sin ancho: registre la 1B o un subtramo con ancho</b>.'}</div>`
+      : `<div class="scroll"><table><tr><th>Del km</th><th>Al km</th><th class="n">Long.</th><th class="n">Ancho</th><th>Daño</th><th class="n">Grav.</th><th class="n">Baches</th><th class="n">Ancho det.</th><th class="n">Área m²</th></tr>
+      ${s.rows.map((x, j) => { const Dx = s.D[j], di = c.d.indexOf(x); return `<tr class="click" data-i="${di}" data-k="${k}"><td>${esc(M.fmtProg(x.del))}</td><td>${esc(M.fmtProg(x.al))}</td><td class="n">${fx(Dx.len)}</td><td class="n">${fx(x.ancho)}</td><td>${esc(dano(x.tipo) ? dano(x.tipo).n : '—')}</td><td class="n">${fx(x.grav)}</td><td class="n">${fx(x.baches)}</td><td class="n">${fx(x.anchoDet)}</td><td class="n">${x.tipo && dano(x.tipo).t !== 'num' ? fx(Dx.area) : ''}</td></tr>`; }).join('')}</table></div>`}
+      <div class="row" style="margin-top:10px"><button type="button" class="sm pri" data-add="${k}">＋ Subtramo</button><span class="mute" style="font-size:13px">${esc(s.rec ? s.rec.toLowerCase().replace(/^se recomienda /, 'Se recomienda ') : '')}</span></div></div>` : ''}</div>`; }).join('')}`;
+  const m = $('#main');
+  m.querySelectorAll('.sech').forEach(b => b.onclick = () => { const k = +b.dataset.k; S.open.has(k) ? S.open.delete(k) : S.open.add(k); f1d(c); });
+  const abrir = (k, i) => {
+    const s = r.secs[k].sec, ultima = k === r.secs.length - 1;
+    const enSec = r.secs[k].auto ? [] : r.secs[k].rows; const prev = enSec[enSec.length - 1];
+    const base = i === undefined ? {del: prev && isNum(prev.al) ? prev.al : s.a, al: s.b, ancho: prev && isNum(prev.ancho) ? prev.ancho : r.secs[k].rows[0].ancho, tipo: '', grav: '', baches: '', anchoDet: '', fecha: c.a.fecha || today()} : c.d[i];
+    editor({titulo: (i === undefined ? 'Nuevo subtramo' : 'Editar subtramo') + ` · Tramo ${k + 1} (${M.fmtProg(s.a, 0)} – ${M.fmtProg(s.b, 0)})`, campos: C1D, datos: base, extraNuevo: i === undefined,
+      alCambiar: (key, d) => { if (key === 'tipo') { const D = dano(d.tipo); d.grav = D && D.t === 'lod' ? 1 : ''; if (!D || D.t === 'num') d.anchoDet = ''; if (!D || D.t !== 'num') d.baches = ''; return true; } return false; },
+      validar: d => { if (!isNum(d.del) || !isNum(d.al)) return 'Ingrese las progresivas del subtramo';
+        if (d.al <= d.del) return 'La progresiva final debe ser mayor que la inicial';
+        if (d.del < s.a - 1e-6 || d.del > s.b + 1e-6 || (d.del >= s.b - 1e-6 && !ultima)) return `El subtramo debe empezar dentro del tramo ${M.fmtProg(s.a, 0)} – ${M.fmtProg(s.b, 0)}`;
+        if (d.al > s.b + 1e-6) return `El subtramo no puede pasar de ${M.fmtProg(s.b, 0)}; divídalo en el siguiente tramo`;
+        if (!isNum(d.ancho) || d.ancho <= 0) return 'Ingrese el ancho de vía';
+        const D = dano(d.tipo); if (D) { if (!isNum(d.grav)) return 'Elija el nivel de gravedad'; if (D.t === 'num' && !isNum(d.baches)) return 'Ingrese el número de baches'; if (D.t !== 'num' && !isNum(d.anchoDet)) return 'Ingrese el ancho del deterioro'; }
+        return ''; },
+      onSave: (d, otro) => { if (i === undefined) c.d.push(d); else c.d[i] = d; touch(); S.open.add(k); f1d(c); if (otro) setTimeout(() => abrir(k), 0); },
+      onDel: i === undefined ? null : () => { c.d.splice(i, 1); touch(); f1d(c); }});
+  };
+  m.querySelectorAll('[data-add]').forEach(b => b.onclick = () => abrir(+b.dataset.add));
+  m.querySelectorAll('tr.click').forEach(tr => tr.onclick = () => abrir(+tr.dataset.k, +tr.dataset.i));
+}
+
+/* ---------- 1E calificación ---------- */
+function f1e(c) {
+  const r = M.calcular(c);
+  if (!r.L) { $('#main').innerHTML = `<div class="warnbox">Registre la progresiva final en la ficha 1A.</div>`; return; }
+  $('#main').innerHTML = `<div class="row" style="margin-bottom:10px"><h2 class="sp">1-E Calificación por tramos de 500 m</h2></div>
+  <p class="mute" style="margin:0 0 12px">Calculada automáticamente desde la 1D con las fórmulas del formato: extensión promedio ponderada (EPp) y puntaje de condición por cada tipo de deterioro.</p>
+  ${r.secs.map((s, k) => { const op = S.open.has('e' + k);
+    return `<div class="sec"><button type="button" class="sech" data-k="${k}"><b>Tramo ${k + 1}</b><span class="mute">${esc(M.fmtProgCorta(s.sec.a))} – ${esc(M.fmtProgCorta(s.sec.b))}</span><span class="sp"></span><span class="mute">Σ ${s.error ? '—' : fx(s.suma, 2)}</span><span class="chip ${esc(s.estado)}">${s.error ? 'falta ancho' : fx(s.cal, 1)}</span></button>
+    ${op ? `<div class="secb"><div class="scroll"><table><tr><th>Cód.</th><th>Deterioro / falla</th><th class="n">Grav.</th><th class="n">A (m²) / N</th><th class="n">Ancho</th><th class="n">EF %</th><th class="n">EPp</th><th class="n">Puntaje</th></tr>
+    ${s.grupos.map(g => g.its.map((it, j) => `<tr><td>${j === 0 ? g.d.c : ''}</td><td>${j === 0 ? esc(g.d.n) : ''}</td><td class="n">${it.g}</td><td class="n">${fx(it.E, 2)}</td><td class="n">${fx(it.F, 2)}</td><td class="n">${it.I !== undefined ? fx(it.I, 3) : ''}</td><td class="n">${j === g.its.length - 1 ? fx(g.K, 3) : ''}</td><td class="n">${j === g.its.length - 1 ? '<b>' + fx(g.P, 2) + '</b>' : ''}</td></tr>`).join('')).join('')}
+    <tr><td colspan="7" class="n"><b>Suma de puntaje de condición</b></td><td class="n"><b>${fx(s.suma, 2)}</b></td></tr><tr><td colspan="7" class="n">Calificación = 500 − Σ</td><td class="n"><b>${fx(s.cal, 2)}</b></td></tr></table></div></div>` : ''}</div>`; }).join('')}`;
+  $('#main').querySelectorAll('.sech').forEach(b => b.onclick = () => { const k = 'e' + b.dataset.k; S.open.has(k) ? S.open.delete(k) : S.open.add(k); f1e(c); });
+}
+
+/* ---------- niveles de intervención ---------- */
+function fniv(c) {
+  const r = M.calcular(c);
+  if (!r.L) { $('#main').innerHTML = `<div class="warnbox">Registre la progresiva final en la ficha 1A.</div>`; return; }
+  const col = e => e === 'BUENO' ? 'var(--b)' : e === 'REGULAR' ? 'var(--r)' : 'var(--m)';
+  const cnt = {BUENO: 0, REGULAR: 0, MALO: 0}; r.secs.forEach(s => { if (cnt[s.estado] !== undefined) cnt[s.estado]++; });
+  $('#main').innerHTML = `<div class="big"><b>${isFinite(r.CP) ? fx(r.CP, 2) : '—'}</b><div><span class="chip ${esc(r.estado)}">${esc(r.estado)}</span><div style="margin-top:6px;font-weight:600">${esc(r.rec)}</div><small>Calificación de condición promedio del camino (${r.secs.length} tramos de 500 m)</small></div></div>
+  <div class="kv" style="margin:14px 0"><div><b>${cnt.BUENO}</b>tramos buenos (&gt; 400)</div><div><b>${cnt.REGULAR}</b>tramos regulares (150–400)</div><div><b>${cnt.MALO}</b>tramos malos (≤ 150)</div></div>
+  <div class="card"><h3 style="margin-bottom:10px">Calificación por tramo · 500 − Σ puntaje</h3>
+  ${r.secs.map((s, k) => `<div class="lvl" style="margin-bottom:4px"><span>Tramo ${k + 1}</span><div class="t" title="${esc(s.rec)}"><i style="width:${Math.max(0, Math.min(100, (s.cal || 0) / 5))}%;background:${col(s.estado)}"></i></div><span class="n" style="text-align:right">${s.error ? '—' : fx(s.cal, 1)}</span></div>`).join('')}
+  <div class="scale"><span></span><div><span>0</span><span>150</span><span>400</span><span>500</span></div><span></span></div></div>
+  <div class="card"><h3 style="margin-bottom:8px">Recomendación por tramo</h3><div class="scroll"><table><tr><th>Tramo</th><th>Progresivas</th><th class="n">Calificación</th><th>Estado</th><th>Nivel de intervención</th></tr>
+  ${r.secs.map((s, k) => `<tr><td>${k + 1}</td><td>${esc(M.fmtProgCorta(s.sec.a))} – ${esc(M.fmtProgCorta(s.sec.b))}</td><td class="n">${s.error ? '—' : fx(s.cal, 2)}</td><td><span class="chip ${esc(s.estado)}">${esc(s.estado)}</span></td><td>${esc(s.rec)}</td></tr>`).join('')}</table></div></div>
+  <p class="mute" style="font-size:13px">Escala: reconstrucción–rehabilitación ≤ 150 · conservación periódica 150–400 · conservación rutinaria &gt; 400. El promedio usa todos los tramos del camino.</p>`;
+}
+
+/* ---------- exportar ---------- */
+let dl = null;
+(async () => { try { if (window.claude && window.claude.use) dl = await window.claude.use('downloads'); } catch (e) {} })();
+async function guardarArchivo(nombre, blob) {
+  if (dl) { try { await dl.save({filename: nombre, data: blob}); toast('Archivo listo: ' + nombre); return; } catch (e) { if (e && /cancel|declin|abort/i.test(String(e.code || e.message))) return; } }
+  try { const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); toast('Descargado: ' + nombre); }
+  catch (e) { toast('No se pudo descargar en esta vista'); }
+}
+function plantilla() {
+  const dec = () => { const b = atob(window.IVP_PLANTILLA); const u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; };
+  if (window.IVP_PLANTILLA) return Promise.resolve(dec());
+  return new Promise((ok, no) => { const sc = document.createElement('script'); sc.src = 'plantilla.js'; sc.onload = () => window.IVP_PLANTILLA ? ok(dec()) : no(new Error('plantilla vacía')); sc.onerror = () => no(new Error('no se encontró la plantilla')); document.head.appendChild(sc); });
+}
+function fexp(c) {
+  const r = M.calcular(c), avisos = [];
+  if (!c.a.codigo && !c.a.codigoProv) avisos.push('Falta el código de ruta (1A).');
+  if (!r.L) avisos.push('Falta la progresiva final (1A): no se pueden generar las fichas 1D, 1E ni los niveles.');
+  if (!c.b.length) avisos.push('La ficha 1B no tiene filas.');
+  const sinAncho = r.secs.filter(s => s.error).length; if (sinAncho) avisos.push(sinAncho + ' tramos sin ancho de vía: en Excel mostrarán #¡DIV/0!.');
+  if (c.c.length > 22) avisos.push('Más de 22 puentes: se agregan filas antes de la leyenda de la 1C.');
+  $('#main').innerHTML = `<div class="card"><h2 style="margin-bottom:6px">Exportar al formato Excel</h2>
+  <p class="mute" style="margin:0 0 12px">Genera el archivo con las mismas hojas y el mismo diseño del formato: FICHA 1A, 1B, 1C, 1.D, 1.E, 1.F, 1.G, Niveles de intervención por tramo y del camino. Las fórmulas quedan activas.</p>
+  ${avisos.map(a => `<div class="warnbox">${esc(a)}</div>`).join('')}
+  <div class="kv" style="margin-bottom:14px"><div><b>${c.b.length}</b>filas 1B</div><div><b>${c.c.length}</b>puentes 1C</div><div><b>${c.d.length}</b>subtramos 1D</div><div><b>${r.secs.length}</b>tramos 1E</div></div>
+  <button type="button" class="pri" id="gx" ${r.L ? '' : 'disabled'}>Exportar Excel (.xlsx)</button></div>
+  <div class="card"><h3>Copia de este camino</h3><p class="mute" style="margin:6px 0 10px">Respaldo solo de este camino, para enviarlo a otro celular.</p><button type="button" id="gj">Descargar respaldo del camino</button></div>`;
+  $('#gj').onclick = () => guardarArchivo(`camino-${(c.a.codigo || 'sin-codigo').replace(/[^\w-]+/g, '_')}.json`, new Blob([JSON.stringify({caminos: [c]})], {type: 'application/json'}));
+  $('#gx').onclick = async () => {
+    const b = $('#gx'); b.disabled = true; b.textContent = 'Generando…';
+    try {
+      const out = await M.exportar(await plantilla(), c, JSZip);
+      const nm = `INVENTARIO_VIAL_${(c.a.codigo || c.a.codigoProv || 'CAMINO').replace(/[^\w-]+/g, '_')}_${today()}.xlsx`;
+      await guardarArchivo(nm, new Blob([out], {type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+    } catch (e) { toast('Error al exportar: ' + (e.message || e)); }
+    b.disabled = false; b.textContent = 'Exportar Excel (.xlsx)';
+  };
+}
+
+render();
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !window.claude) { navigator.serviceWorker.register('sw.js').catch(() => {}); }
+}
+</script>
+</body>
+</html>
