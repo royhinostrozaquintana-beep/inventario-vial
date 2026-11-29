@@ -1,7 +1,7 @@
 {
   "name": "Inventario Vial – IVP Chanchamayo",
   "short_name": "Inventario Vial",
-  "description": "Inventario vial de caminos vecinales según la Parte IV del Manual de Inventarios Viales (MTC). Fichas 1A a 1G, calificación y niveles de intervención, exportación a Excel.",
+  "description": "Inventario vial de caminos vecinales según la Parte IV del Manual de Inventarios Viales (MTC) y las guías de Provías Descentralizado. Fichas 1A a 1G, calificación y niveles de intervención, exportación a Excel.",
   "lang": "es-PE",
   "start_url": "./index.html",
   "scope": "./",

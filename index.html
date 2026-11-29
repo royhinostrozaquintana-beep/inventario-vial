@@ -71,10 +71,10 @@ tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
 .big{background:var(--asf);color:#fff;border-radius:12px;padding:18px;display:grid;grid-template-columns:auto 1fr;gap:6px 18px;align-items:center}
 .big b{font:700 clamp(44px,9vw,64px)/1 "Barlow Condensed",sans-serif}
 .big small{color:#c4c9cf}
-.lvl{display:grid;grid-template-columns:4.5em 1fr 4.2em;gap:6px 10px;align-items:center;font-size:14px}
+.lvl{display:grid;grid-template-columns:5.6em 1fr 4.2em;gap:6px 10px;align-items:center;font-size:14px}
 .lvl .t{height:18px;background:var(--soft);border-radius:4px;overflow:hidden;border:1px solid var(--line)}
 .lvl .t i{display:block;height:100%}
-.scale{display:grid;grid-template-columns:4.5em 1fr 4.2em;gap:10px;font-size:12px;color:var(--mute);margin-top:4px}
+.scale{display:grid;grid-template-columns:5.6em 1fr 4.2em;gap:10px;font-size:12px;color:var(--mute);margin-top:4px}
 .scale div{display:flex;justify-content:space-between}
 .warnbox{background:light-dark(#fff4cc,#3a3000);color:light-dark(#4a3800,#ffe38a);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:14px}
 dialog{border:0;padding:0;border-radius:16px 16px 0 0;width:min(100%,640px);max-height:92vh;margin:auto auto 0;background:var(--card);color:var(--ink)}
@@ -95,7 +95,7 @@ dialog::backdrop{background:#0008}
 </head>
 <body>
 <header>
-  <div class="bar"><button class="ib" id="back" aria-label="Volver" hidden>‹</button><div style="flex:1;min-width:0"><h1 id="ttl">Inventario Vial</h1><small id="sub">IVP Chanchamayo · Parte IV, Manual de Inventarios Viales</small></div><button class="ib" id="inst" hidden aria-label="Instalar app">⤓</button></div>
+  <div class="bar"><button class="ib" id="back" aria-label="Volver" hidden>‹</button><div style="flex:1;min-width:0"><h1 id="ttl">Inventario Vial</h1><small id="sub">IVP Chanchamayo · Parte IV MTC · Provías</small></div><button class="ib" id="inst" hidden aria-label="Instalar app">⤓</button></div>
   <nav class="tabs" id="tabs" hidden></nav>
 </header>
 <main id="main"></main>
@@ -147,7 +147,7 @@ $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) { S.tab
 function render() {
   const c = cam();
   $('#back').hidden = !c; $('#tabs').hidden = !c;
-  if (!c) { S.cur = null; $('#ttl').textContent = 'Inventario Vial'; $('#sub').textContent = 'IVP Chanchamayo · Parte IV, Manual de Inventarios Viales'; return home(); }
+  if (!c) { S.cur = null; $('#ttl').textContent = 'Inventario Vial'; $('#sub').textContent = 'IVP Chanchamayo · Parte IV MTC · Provías'; return home(); }
   $('#ttl').textContent = c.a.codigo || c.a.codigoProv || 'Camino sin código';
   $('#sub').textContent = c.a.trayectoria || 'Complete la ficha 1A';
   $('#tabs').innerHTML = TABS.map(([k, t]) => `<button type="button" data-t="${k}" class="${S.tab === k ? 'on' : ''}">${t}</button>`).join('');
@@ -169,10 +169,10 @@ function home() {
       <span>${esc(c.a.trayectoria || 'Trayectoria sin registrar')}</span>
       <span>${esc(c.a.distrito || '—')} · ${ok ? fx(r.L / 1000, 3) + ' km · ' + r.secs.length + ' tramos de 500 m' : 'falta progresiva final'} · ${c.b.length} puntos 1B · ${c.d.filter(x => x.tipo).length} daños</span>
       ${ok ? `<div class="strip">${r.secs.map(s => `<i class="chip ${esc(s.estado)}" style="padding:0" title="${esc(M.fmtProg(s.sec.a, 0))}"></i>`).join('')}</div>` : ''}</button>`; }).join('')
-  : `<div class="card empty"><h3 style="margin-bottom:6px">Aún no hay caminos</h3>Cree uno nuevo o importe un inventario existente en el formato Excel de la Parte IV.</div>`}
+  : `<div class="card empty"><h3 style="margin-bottom:6px">Aún no hay caminos</h3>Cree uno nuevo o importe un inventario existente en el formato Excel de las fichas 1A–1G.</div>`}
   <div class="card"><h3>Respaldo</h3><p class="mute" style="margin:6px 0 10px">Los datos se guardan en este celular. Haga respaldos para pasarlos a otro equipo o no perderlos.</p>
   <div class="row"><button type="button" id="bkx">Descargar respaldo</button><button type="button" id="bki">Restaurar respaldo</button></div></div>
-  <p class="mute" style="font-size:13px">Formatos 1A–1G y niveles de intervención según la Parte IV del Manual de Inventarios Viales (RD N° 22-2015-MTC/14). Aplicación de prácticas preprofesionales · Ing. Civil UNISCJSA.</p>
+  <p class="mute" style="font-size:13px">Inventario según la Parte IV del Manual de Inventarios Viales (RD N° 22-2015-MTC/14). Fichas 1A–1G, calificación y nivel de intervención según la guía de Provías Descentralizado. Aplicación de prácticas preprofesionales · Ing. Civil UNISCJSA.</p>
   <button type="button" class="pri fab" id="nuevo">＋ Nuevo camino</button>`;
   $('#nuevo').onclick = () => { const c = nuevoCamino(); DB.caminos.push(c); save(); go(c.id, 'a'); };
   $('#main').querySelectorAll('.camino').forEach(b => b.onclick = () => go(b.dataset.id, 'a'));
