@@ -1,6 +1,6 @@
 INVENTARIO VIAL – IVP CHANCHAMAYO
 Aplicación instalable (PWA) para el inventario vial de caminos vecinales
-según la Parte IV del Manual de Inventarios Viales (RD N° 22-2015-MTC/14).
+según la Parte IV del Manual de Inventarios Viales (RD N° 22-2015-MTC/14) y las guías de Provías Descentralizado.
 
 ARCHIVOS
   index.html            pantallas de la aplicación
